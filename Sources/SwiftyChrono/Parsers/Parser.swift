@@ -59,7 +59,7 @@ public class Parser {
                 if !result.isMoveIndexMode { // extraction is success, normal mode
                     
                     // If success, start from the end of the result
-                    startIndex = result.index + result.text.utf16.count
+                    startIndex = resumeIndex(atOrAfter: result.index + result.text.utf16.count, in: text, length: textLength)
                     
                     if !strictMode || result.hasPossibleDates() {
                         
@@ -71,18 +71,18 @@ public class Parser {
                     
                     // A skip endpoint can fall inside a composed character
                     // sequence (a trailing \W may consume only its first
-                    // scalar); resume after the whole sequence.
-                    startIndex = composedBoundary(atOrAfter: result.index, in: text, length: textLength)
+                    // scalar).
+                    startIndex = resumeIndex(atOrAfter: result.index, in: text, length: textLength)
                     
                 }
                 
             } else { // extraction is failure
                 
-                // If fail, move on by one character
+                // If fail, move on by one scalar
                 let location = existingMatch.range.location
                 
                 startIndex = location < textLength
-                    ? NSMaxRange((text as NSString).rangeOfComposedCharacterSequence(at: location))
+                    ? resumeIndex(atOrAfter: location + scalarLength(at: location, in: text, length: textLength), in: text, length: textLength)
                     : textLength
                 
             }
@@ -97,17 +97,60 @@ public class Parser {
         
     }
     
-    /// The first composed-character-sequence boundary at or after `index`,
-    /// in UTF-16 offsets of `text`; never moves backward.
-    private func composedBoundary(atOrAfter index: Int, in text: String, length: Int) -> Int {
+    /// Where the next search may start, at or after `index` (UTF-16 offsets
+    /// of `text`). It skips only scalars that continue the preceding grapheme
+    /// (marks, joiners, selectors, modifiers, joined pictographs), so no search
+    /// starts on one. It never skips a letter or digit, so it cannot split a
+    /// token (a Prepend scalar composes with the digit after it), and it never
+    /// moves backward.
+    private func resumeIndex(atOrAfter index: Int, in text: String, length: Int) -> Int {
         
-        guard index > 0 else { return 0 }
+        let string = text as NSString
         
-        guard index < length else { return length }
+        var position = min(max(index, 0), length)
         
-        let sequence = (text as NSString).rangeOfComposedCharacterSequence(at: index)
+        while position < length, string.rangeOfComposedCharacterSequence(at: position).location < position {
+            
+            let width = scalarLength(at: position, in: text, length: length)
+            
+            if let scalar = string.substring(with: NSRange(location: position, length: width)).unicodeScalars.first,
+               isLetterOrDigit(scalar) {
+                
+                break
+                
+            }
+            
+            position += width
+            
+        }
         
-        return sequence.location < index ? NSMaxRange(sequence) : index
+        return position
+        
+    }
+    
+    /// UTF-16 width of the scalar starting at `index` (1 for a lone surrogate).
+    private func scalarLength(at index: Int, in text: String, length: Int) -> Int {
+        
+        let string = text as NSString
+        
+        guard index + 1 < length,
+              UTF16.isLeadSurrogate(string.character(at: index)),
+              UTF16.isTrailSurrogate(string.character(at: index + 1))
+        else { return 1 }
+        
+        return 2
+        
+    }
+    
+    private func isLetterOrDigit(_ scalar: Unicode.Scalar) -> Bool {
+        
+        switch scalar.properties.generalCategory {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+             .decimalNumber, .letterNumber, .otherNumber:
+            return true
+        default:
+            return false
+        }
         
     }
     

@@ -392,7 +392,11 @@ public class ZHTimeExpressionParser: Parser {
         
         let secondText = text.substring(utf16From: result.index + result.text.utf16.count)
         
-        guard let match = regex?.firstMatch(in: secondText, range: NSRange(location: 0, length: secondText.utf16.count)) else {
+        // The "to" chunk joins the range only when it directly follows the
+        // first chunk (its leading \s* allows whitespace), as the other
+        // languages' ^-anchored second patterns require. A later "到…點" after
+        // intervening text stays a separate result, so no range covers prose.
+        guard let match = regex?.firstMatch(in: secondText, options: .anchored, range: NSRange(location: 0, length: secondText.utf16.count)) else {
             
             // Not accept number only result
             if NSRegularExpression.isMatch(forPattern: "^\\d+$", in: result.text) {
@@ -691,9 +695,8 @@ public class ZHTimeExpressionParser: Parser {
             
         }
         
-        // SECOND_REG_PATTERN is unanchored, so the "to" chunk can follow
-        // intervening text. Span the original input from the first chunk's
-        // start through the second chunk's end; never concatenate chunks.
+        // Span the original input from the first chunk's start through the
+        // second chunk's end; never concatenate matched chunks.
         let secondStart = result.index + result.text.utf16.count
         
         result.text = text.substring(utf16From: result.index, to: secondStart + NSMaxRange(match.range))
