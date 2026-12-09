@@ -163,21 +163,23 @@ final class OriginalUTF16SpanTests: XCTestCase {
 
     }
 
-    // MARK: - Second chunk after intervening text
+    // MARK: - Second chunk adjacency
 
-    /// The Chinese "to" chunk may be found after intervening text. The result
-    /// must span the original input from the first chunk's start through the
-    /// second chunk's end, never a concatenation of the two matched chunks.
-    func testChineseRangeAfterInterveningEmojiSpansTheOriginalText() {
+    /// A Chinese "to" chunk joins the range only when it directly follows the
+    /// first chunk (whitespace allowed), as in the other languages. Otherwise
+    /// each chunk stands alone and no result covers the intervening text.
+    func testChineseRangeDoesNotSpanInterveningText() {
 
-        for between in ["🙂", "🙂🙂"] {
+        for (between, prose) in [("🙂", "🙂"), ("🙂🙂", "🙂🙂"), ("買牛奶", "買牛奶")] {
 
-            let token = "3點" + between + "到5點"
-            let results = parse(token, languages: [.chinese])
+            let text = "3點" + between + "到5點"
+            let second = "3點".utf16.count + prose.utf16.count + "到".utf16.count
+            let results = parse(text, languages: [.chinese])
 
-            assertSpans(results, in: token, [(0, token)])
+            assertSpans(results, in: text, [(0, "3點"), (second, "5點")])
             XCTAssertEqual(results.first?.start.knownValues[.hour], 3, between)
-            XCTAssertEqual(results.first?.end?.knownValues[.hour], 5, between)
+            XCTAssertNil(results.first?.end, between)
+            XCTAssertEqual(results.last?.start.knownValues[.hour], 5, between)
 
         }
 
@@ -185,11 +187,15 @@ final class OriginalUTF16SpanTests: XCTestCase {
 
     func testChineseAdjacentRangeKeepsItsSpan() {
 
-        let token = "3點到5點"
-        let results = parse(token, languages: [.chinese])
+        for token in ["3點到5點", "3點 到 5點"] {
 
-        assertSpans(results, in: token, [(0, token)])
-        XCTAssertEqual(results.first?.end?.knownValues[.hour], 5)
+            let results = parse(token, languages: [.chinese])
+
+            assertSpans(results, in: token, [(0, token)])
+            XCTAssertEqual(results.first?.start.knownValues[.hour], 3, token)
+            XCTAssertEqual(results.first?.end?.knownValues[.hour], 5, token)
+
+        }
 
     }
 
@@ -206,6 +212,30 @@ final class OriginalUTF16SpanTests: XCTestCase {
 
         assertSpans(results, in: text, [(prefix.utf16.count, "12/04")])
         XCTAssertEqual(results.first?.start.date, calendar.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 12)))
+
+    }
+
+    /// U+0600 is a grapheme Prepend scalar, so it composes with the following
+    /// digit. Resuming must not skip that digit and re-read "2/04" as a date.
+    func testSlashSkipBeforeAPrependScalarDoesNotSplitTheNextDate() {
+
+        let prefix = "/12/03\u{0600}"
+        let text = prefix + "12/04"
+        let results = parse(text)
+
+        assertSpans(results, in: text, [(prefix.utf16.count, "12/04")])
+        XCTAssertEqual(results.first?.start.date, calendar.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 12)))
+
+    }
+
+    /// A success endpoint inside a grapheme (a combining mark follows the
+    /// match) still finds the repeated token at its original location.
+    func testRepeatedJapaneseDateAfterACombiningMarkKeepsBothOccurrences() {
+
+        let text = "明日\u{0301}明日"
+        let second = "明日\u{0301}".utf16.count
+
+        assertSpans(parse(text, languages: [.japanese]), in: text, [(0, "明日"), (second, "明日")])
 
     }
 
