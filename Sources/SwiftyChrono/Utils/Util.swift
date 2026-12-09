@@ -87,6 +87,46 @@ extension String {
         
     }
     
+    // ParsedResult.index, NSRegularExpression ranges and every span the
+    // parsers and refiners compute are UTF-16 offsets into the original
+    // input. Use these helpers for those coordinates; the Character-offset
+    // helpers above are only for character-wise reads of a match.
+
+    /// The slice between two UTF-16 offsets, or "" when they are not a range
+    /// of this string.
+    func substring(utf16From startIdx: Int, to endIdx: Int? = nil) -> String {
+        
+        let length = utf16.count
+        
+        let end = endIdx ?? length
+        
+        guard startIdx >= 0, startIdx <= end, end <= length else {
+            
+            return ""
+            
+        }
+        
+        return (self as NSString).substring(with: NSRange(location: startIdx, length: end - startIdx))
+        
+    }
+    
+    /// The composed character that ends at a UTF-16 offset, or "" at the start.
+    func composedCharacter(beforeUTF16 idx: Int) -> String {
+        
+        guard idx > 0, idx <= utf16.count else {
+            
+            return ""
+            
+        }
+        
+        let string = self as NSString
+        
+        let start = string.rangeOfComposedCharacterSequence(at: idx - 1).location
+        
+        return string.substring(with: NSRange(location: start, length: idx - start))
+        
+    }
+    
     func range(ofStartIndex idx: Int, length: Int) -> Range<String.Index> {
         
         let startIndex0 = index(startIndex, offsetBy: idx)
@@ -119,7 +159,7 @@ extension NSRegularExpression {
     
     static func isMatch(forPattern pattern: String, in text: String) -> Bool {
         
-        (try? NSRegularExpression(pattern: pattern, options: .caseInsensitive))?.firstMatch(in: text, range: NSRange(location: 0, length: text.count)) != nil
+        (try? NSRegularExpression(pattern: pattern, options: .caseInsensitive))?.firstMatch(in: text, range: NSRange(location: 0, length: text.utf16.count)) != nil
         
     }
     

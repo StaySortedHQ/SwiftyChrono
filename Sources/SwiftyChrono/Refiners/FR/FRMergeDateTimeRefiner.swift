@@ -24,9 +24,9 @@ private func isTimeOnly(result: ParsedResult) -> Bool {
 
 private func isAbleToMerge(text: String, previousResult: ParsedResult, currentResult: ParsedResult) -> Bool {
     
-    let (startIndex, endIndex) = sortTwoNumbers(previousResult.index + previousResult.text.count, currentResult.index)
+    let (startIndex, endIndex) = sortTwoNumbers(previousResult.index + previousResult.text.utf16.count, currentResult.index)
     
-    let textBetween = text.substring(from: startIndex, to: endIndex)
+    let textBetween = text.substring(utf16From: startIndex, to: endIndex)
     
     return NSRegularExpression.isMatch(forPattern: PATTERN, in: textBetween)
     
@@ -112,13 +112,13 @@ private func mergeResult(refText text: String, dateResult: ParsedResult, timeRes
     let startIndex = min(dateResult.index, timeResult.index)
     
     let endIndex = max(
-        dateResult.index + dateResult.text.count,
-        timeResult.index + timeResult.text.count
+        dateResult.index + dateResult.text.utf16.count,
+        timeResult.index + timeResult.text.utf16.count
     )
     
     dateResult.index = startIndex
     
-    dateResult.text = String(text[text.range(ofStartIndex: startIndex, andEndIndex: endIndex)])
+    dateResult.text = text.substring(utf16From: startIndex, to: endIndex)
     
     for tag in timeResult.tags.keys {
         

@@ -38,7 +38,7 @@ public class DETimeAgoFormatParser: Parser {
         
         let idx = match.range(at: 0).location
         
-        if idx > 0 && NSRegularExpression.isMatch(forPattern: "\\w", in: text.substring(from: idx - 1, to: idx)) {
+        if idx > 0 && NSRegularExpression.isMatch(forPattern: "\\w", in: text.composedCharacter(beforeUTF16: idx)) {
             
             return nil
             

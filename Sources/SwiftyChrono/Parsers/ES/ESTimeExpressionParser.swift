@@ -67,7 +67,7 @@ public class ESTimeExpressionParser: Parser {
         // This pattern can be overlaped Ex. [12] AM, 1[2] AM
         let idx = match.range(at: 0).location
         
-        let str = text.substring(from: idx - 1, to: idx)
+        let str = text.composedCharacter(beforeUTF16: idx)
         
         if idx > 0 && NSRegularExpression.isMatch(forPattern: "\\w", in: str) {
             
@@ -207,9 +207,9 @@ public class ESTimeExpressionParser: Parser {
         
         let regex = try? NSRegularExpression(pattern: SECOND_REG_PATTERN, options: .caseInsensitive)
         
-        let secondText = text.substring(from: result.index + result.text.count)
+        let secondText = text.substring(utf16From: result.index + result.text.utf16.count)
         
-        guard let match = regex?.firstMatch(in: secondText, range: NSRange(location: 0, length: secondText.count)) else {
+        guard let match = regex?.firstMatch(in: secondText, range: NSRange(location: 0, length: secondText.utf16.count)) else {
             
             // Not accept number only result
             if NSRegularExpression.isMatch(forPattern: "^\\d+$", in: result.text) {

@@ -60,7 +60,9 @@ public class ESCasualDateParser: Parser {
         
         let regex = try! NSRegularExpression(pattern: "\\s+")
         
-        let lowerText = regex.stringByReplacingMatches(in: matchText.lowercased(), range: NSRange(location: 0, length: matchText.count), withTemplate: " ")
+        let lowercasedText = matchText.lowercased()
+        
+        let lowerText = regex.stringByReplacingMatches(in: lowercasedText, range: NSRange(location: 0, length: lowercasedText.utf16.count), withTemplate: " ")
         
         if lowerText == "mañana" {
             

@@ -42,11 +42,13 @@ public class Parser {
         
         let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive)
         
+        // Every offset here is a UTF-16 offset into the original text, the
+        // coordinate space of NSRegularExpression and ParsedResult.index.
+        let textLength = text.utf16.count
+        
         var startIndex = 0
         
-        var remainingText = text
-        
-        var match = regex?.firstMatch(in: text, range: NSRange(location: startIndex, length: remainingText.count))
+        var match = regex?.firstMatch(in: text, range: NSRange(location: startIndex, length: textLength))
         
         while let existingMatch = match {
             
@@ -57,9 +59,7 @@ public class Parser {
                 if !result.isMoveIndexMode { // extraction is success, normal mode
                     
                     // If success, start from the end of the result
-                    startIndex = result.index + result.text.count
-                    
-                    remainingText = String(text[text.index(text.startIndex, offsetBy: startIndex)...])
+                    startIndex = result.index + result.text.utf16.count
                     
                     if !strictMode || result.hasPossibleDates() {
                         
@@ -71,22 +71,20 @@ public class Parser {
                     
                     startIndex = result.index
                     
-                    remainingText = text.substring(from: startIndex)
-                    
                 }
                 
             } else { // extraction is failure
                 
-                // If fail, move on by 1
-                let location = existingMatch.range.location + 1
+                // If fail, move on by one character
+                let location = existingMatch.range.location
                 
-                remainingText = String(text[text.index(text.startIndex, offsetBy: location)...])
-                
-                startIndex = location
+                startIndex = location < textLength
+                    ? NSMaxRange((text as NSString).rangeOfComposedCharacterSequence(at: location))
+                    : textLength
                 
             }
             
-            let remainingTextLength = remainingText.count
+            let remainingTextLength = textLength - startIndex
             
             match = remainingTextLength > 0 ? regex?.firstMatch(in: text, range: NSRange(location: startIndex, length: remainingTextLength)) : nil
             
@@ -100,7 +98,7 @@ public class Parser {
         
         let index1Length = matchResult.range(at: 1).length
         
-        let matchText = matchResult.string(from: text, atRangeIndex: 0).substring(from: index1Length)
+        let matchText = matchResult.string(from: text, atRangeIndex: 0).substring(utf16From: index1Length)
         
         let index = matchResult.range(at: 0).location + index1Length
         

@@ -76,7 +76,7 @@ public class ENSlashDateFormatParser: Parser {
         
         let index = match.range(at: 0).location + match.range(at: openningGroup).length
         
-        let matchText = fullMatchText.substring(from: openGroup.count, to: fullMatchText.count - endGroup.count)
+        let matchText = fullMatchText.substring(utf16From: openGroup.utf16.count, to: fullMatchText.utf16.count - endGroup.utf16.count)
         
         var result = ParsedResult(ref: ref, index: index, text: matchText)
         

@@ -54,11 +54,11 @@ class ExtractTimezoneAbbrRefiner: Refiner {
                 
             }
             
-            let substring = text.substring(from: result.index + result.text.count)
+            let substring = text.substring(utf16From: result.index + result.text.utf16.count)
             
             if
                 let regex = (try? NSRegularExpression(pattern: PATTERN, options: .caseInsensitive)),
-                let match = regex.firstMatch(in: substring, range: NSRange(location: 0, length: substring.count))
+                let match = regex.firstMatch(in: substring, range: NSRange(location: 0, length: substring.utf16.count))
             {
                 
                 let timezoneAbbr = (match.isNotEmpty(atRangeIndex: 1) ? match.string(from: substring, atRangeIndex: 1) : "").uppercased()

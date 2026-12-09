@@ -35,11 +35,11 @@ class OverlapRemovalRefiner: Refiner {
             let result = results[i]
             
             // If overlap, compare the length and discard the shorter one
-            let previousTextLength = previousResult.text.count
+            let previousTextLength = previousResult.text.utf16.count
             
             if result.index < previousResult.index + previousTextLength {
                 
-                if result.text.count > previousTextLength {
+                if result.text.utf16.count > previousTextLength {
                     
                     previousResult = result
                     

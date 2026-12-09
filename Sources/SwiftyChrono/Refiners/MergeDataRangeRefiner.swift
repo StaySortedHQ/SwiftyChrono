@@ -88,9 +88,9 @@ class MergeDateRangeRefiner: Refiner {
 
     private func isAbleToMerge(text: String, result1: ParsedResult, result2: ParsedResult) -> Bool {
         
-        let (startIndex, endIndex) = sortTwoNumbers(result1.index + result1.text.count, result2.index)
+        let (startIndex, endIndex) = sortTwoNumbers(result1.index + result1.text.utf16.count, result2.index)
         
-        let textBetween = text.substring(from: startIndex, to: endIndex)
+        let textBetween = text.substring(utf16From: startIndex, to: endIndex)
         
         return NSRegularExpression.isMatch(forPattern: PATTERN, in: textBetween)
         
@@ -153,13 +153,13 @@ class MergeDateRangeRefiner: Refiner {
         let startIndex = min(fromResult.index, toResult.index)
         
         let endIndex = max(
-            fromResult.index + fromResult.text.count,
-            toResult.index + toResult.text.count
+            fromResult.index + fromResult.text.utf16.count,
+            toResult.index + toResult.text.utf16.count
         )
         
         fromResult.index = startIndex
         
-        fromResult.text = text.substring(from: startIndex, to: endIndex)
+        fromResult.text = text.substring(utf16From: startIndex, to: endIndex)
         
         fromResult.tags[TAGS] = true
         

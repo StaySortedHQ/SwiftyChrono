@@ -53,7 +53,7 @@ extension String {
         
         let regex = try! NSRegularExpression(pattern: pattern, options: [])
         
-        let results = regex.matches(in: str, options: [], range: NSMakeRange(0, str.count))
+        let results = regex.matches(in: str, options: [], range: NSMakeRange(0, str.utf16.count))
         
         results.reversed().forEach {
             

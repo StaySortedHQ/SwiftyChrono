@@ -22,7 +22,7 @@ final class UnlikelyFormatFilter: Filter {
         
         let textToMatch = result.text.replacingOccurrences(of: " ", with: "")
         
-        return regex.firstMatch(in: textToMatch, range: NSRange(location: 0, length: textToMatch.count)) == nil
+        return regex.firstMatch(in: textToMatch, range: NSRange(location: 0, length: textToMatch.utf16.count)) == nil
         
     }
     
