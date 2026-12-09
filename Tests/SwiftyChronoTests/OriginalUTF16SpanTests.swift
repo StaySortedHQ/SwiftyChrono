@@ -23,9 +23,9 @@ final class OriginalUTF16SpanTests: XCTestCase {
 
     }
 
-    private func parse(_ text: String) -> [ParsedResult] {
+    private func parse(_ text: String, languages: Set<Language> = [.english]) -> [ParsedResult] {
 
-        Chrono().parse(text: text, refDate: reference, languages: [.english])
+        Chrono().parse(text: text, refDate: reference, languages: languages)
 
     }
 
@@ -160,6 +160,62 @@ final class OriginalUTF16SpanTests: XCTestCase {
 
         assertSpans(results, in: text, [(prefix.utf16.count, token)])
         XCTAssertEqual(results.first?.start.knownValues[.timeZoneOffset], 420)
+
+    }
+
+    // MARK: - Second chunk after intervening text
+
+    /// The Chinese "to" chunk may be found after intervening text. The result
+    /// must span the original input from the first chunk's start through the
+    /// second chunk's end, never a concatenation of the two matched chunks.
+    func testChineseRangeAfterInterveningEmojiSpansTheOriginalText() {
+
+        for between in ["🙂", "🙂🙂"] {
+
+            let token = "3點" + between + "到5點"
+            let results = parse(token, languages: [.chinese])
+
+            assertSpans(results, in: token, [(0, token)])
+            XCTAssertEqual(results.first?.start.knownValues[.hour], 3, between)
+            XCTAssertEqual(results.first?.end?.knownValues[.hour], 5, between)
+
+        }
+
+    }
+
+    func testChineseAdjacentRangeKeepsItsSpan() {
+
+        let token = "3點到5點"
+        let results = parse(token, languages: [.chinese])
+
+        assertSpans(results, in: token, [(0, token)])
+        XCTAssertEqual(results.first?.end?.knownValues[.hour], 5)
+
+    }
+
+    // MARK: - Skip advancement
+
+    /// A skipped slash match whose trailing `\W` consumes the first scalar of a
+    /// ZWJ sequence must resume after the whole composed sequence, so the next
+    /// date is still found at its original location.
+    func testSlashSkipEndingInsideAZWJSequenceResumesAtTheNextGrapheme() {
+
+        let prefix = "/12/03👨\u{200D}"
+        let text = prefix + "12/04"
+        let results = parse(text)
+
+        assertSpans(results, in: text, [(prefix.utf16.count, "12/04")])
+        XCTAssertEqual(results.first?.start.date, calendar.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 12)))
+
+    }
+
+    func testSlashSkipEndingAtAnASCIIBoundaryFindsTheNextDate() {
+
+        let text = "/12/03 12/04"
+        let results = parse(text)
+
+        assertSpans(results, in: text, [(7, "12/04")])
+        XCTAssertEqual(results.first?.start.date, calendar.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 12)))
 
     }
 
