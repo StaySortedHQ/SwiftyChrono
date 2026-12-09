@@ -691,7 +691,12 @@ public class ZHTimeExpressionParser: Parser {
             
         }
         
-        result.text = result.text + match.string(from: secondText, atRangeIndex: 0)
+        // SECOND_REG_PATTERN is unanchored, so the "to" chunk can follow
+        // intervening text. Span the original input from the first chunk's
+        // start through the second chunk's end; never concatenate chunks.
+        let secondStart = result.index + result.text.utf16.count
+        
+        result.text = text.substring(utf16From: result.index, to: secondStart + NSMaxRange(match.range))
         
         result.end!.assign(.hour, value: hour)
         

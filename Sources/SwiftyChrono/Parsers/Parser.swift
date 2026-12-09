@@ -69,7 +69,10 @@ public class Parser {
                     
                 } else { // extraction is failure, skip this extraction and move on to specific index
                     
-                    startIndex = result.index
+                    // A skip endpoint can fall inside a composed character
+                    // sequence (a trailing \W may consume only its first
+                    // scalar); resume after the whole sequence.
+                    startIndex = composedBoundary(atOrAfter: result.index, in: text, length: textLength)
                     
                 }
                 
@@ -91,6 +94,20 @@ public class Parser {
         }
         
         return results
+        
+    }
+    
+    /// The first composed-character-sequence boundary at or after `index`,
+    /// in UTF-16 offsets of `text`; never moves backward.
+    private func composedBoundary(atOrAfter index: Int, in text: String, length: Int) -> Int {
+        
+        guard index > 0 else { return 0 }
+        
+        guard index < length else { return length }
+        
+        let sequence = (text as NSString).rangeOfComposedCharacterSequence(at: index)
+        
+        return sequence.location < index ? NSMaxRange(sequence) : index
         
     }
     
